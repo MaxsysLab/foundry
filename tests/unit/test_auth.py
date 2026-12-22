@@ -8,6 +8,8 @@ the API methods the SDK documents.
 
 from __future__ import annotations
 
+import anthropic
+import httpx
 import pytest
 from typer.testing import CliRunner
 
@@ -121,6 +123,30 @@ def test_a_refused_model_setting_exits_2_without_a_traceback(monkeypatch, tmp_pa
         cli.app, ["build", "a brief", "-w", str(tmp_path / "ws"), "--provider", "cli"]
     )
     assert result.exit_code == 2 and "cannot run on" in result.output
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [(401, "Check ANTHROPIC_API_KEY"), (400, "The API call failed"), (None, "Could not reach")],
+)
+def test_an_api_error_from_the_planner_is_one_line_and_exit_2(
+    monkeypatch, tmp_path, status, expected
+):
+    request = httpx.Request("POST", "https://api.invalid/v1/messages")
+
+    def fail(*_a, **_k):
+        if status is None:
+            raise anthropic.APIConnectionError(request=request)
+        kind = anthropic.AuthenticationError if status == 401 else anthropic.BadRequestError
+        response = httpx.Response(status, request=request)
+        raise kind(f"Error code: {status}", response=response, body=None)
+
+    monkeypatch.setattr(cli, "build", fail)
+    result = CliRunner().invoke(
+        cli.app, ["build", "a brief", "-w", str(tmp_path / "ws"), "--provider", "cli"]
+    )
+    assert result.exit_code == 2 and expected in result.output
     assert result.exception is None or isinstance(result.exception, SystemExit)
 
 

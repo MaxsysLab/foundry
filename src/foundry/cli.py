@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Annotated, Any
 
+import anthropic
 import typer
 from rich.console import Console
 from rich.text import Text
@@ -250,6 +251,17 @@ def build_cmd(
         # model settings are refused before any model is called. An unreadable git
         # history is found later, when the worktrees are set up, after the plan exists.
         err.print(f"[red]{_lit(exc)}[/]")
+        raise typer.Exit(2) from None
+    except anthropic.APIError as exc:
+        # The planner's own calls: a refused key or no network is one line, not a traceback.
+        status = getattr(exc, "status_code", None)
+        if status == 401:
+            said = "The API refused the key (401). Check ANTHROPIC_API_KEY."
+        elif status is None:
+            said = f"Could not reach the API: {exc.message}"
+        else:
+            said = f"The API call failed: {exc.message}"
+        err.print(f"[red]{_lit(said)}[/]")
         raise typer.Exit(2) from None
 
     plan = state.plan
