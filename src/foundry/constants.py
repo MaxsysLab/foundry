@@ -64,6 +64,7 @@ KNOWN_TOP: frozenset[str] = frozenset(
         "opus",
         "best",
         "fable",
+        "claude-opus-5-6",
         "claude-opus-5-5",
         "claude-opus-5",
         "claude-fable-5-2",
