@@ -6,6 +6,11 @@ All notable changes to Foundry are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `claude-opus-5-6` is accepted for the protected seats (review, verify, planning).
+  The default models are unchanged.
+
 Foundry has been in use in our own development for almost a year. This repository
 starts from the tool as it is today, as version 0.1.0. No release has been tagged from
 it yet.

@@ -215,7 +215,7 @@ and the sandbox passes its own proof. Our own builds have run on our in-house se
 we would like to hear how a build goes when it is started the way the Start section
 describes.
 
-**Tested on.** Linux on x86-64: Debian 13 and Ubuntu 26.04. Every change runs 531
+**Tested on.** Linux on x86-64: Debian 13 and Ubuntu 26.04. Every change runs 532
 automated tests on Python 3.12 and 3.13, with strict type checking and lint.
 
 **What a build costs.** As one measure, a small JSON API with FastAPI and SQLite,
