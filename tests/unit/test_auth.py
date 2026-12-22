@@ -150,6 +150,20 @@ def test_an_api_error_from_the_planner_is_one_line_and_exit_2(
     assert result.exception is None or isinstance(result.exception, SystemExit)
 
 
+def test_a_failed_claude_command_as_planner_is_one_line_and_exit_2(monkeypatch, tmp_path):
+    from foundry.providers.base import ProviderError
+
+    def fail(*_a, **_k):
+        raise ProviderError("claude CLI failed (1): API Error: Connection refused \nor blocked")
+
+    monkeypatch.setattr(cli, "build", fail)
+    result = CliRunner().invoke(
+        cli.app, ["build", "a brief", "-w", str(tmp_path / "ws"), "--provider", "cli"]
+    )
+    assert result.exit_code == 2 and "Connection refused or blocked" in result.output
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
 def test_the_engine_checks_the_sign_in_for_a_real_worker_handed_in(monkeypatch, tmp_path, fake_provider):
     # A caller that passes Foundry's own Claude worker is using Claude Code too.
     from foundry import engine

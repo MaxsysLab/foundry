@@ -20,7 +20,7 @@ from foundry.control import Controller, Revise
 from foundry.engine import build
 from foundry.isolation import HistoryUnreadableError
 from foundry.models import Plan
-from foundry.providers.base import get_provider
+from foundry.providers.base import ProviderError, get_provider
 from foundry.worker import get_worker
 
 app = typer.Typer(
@@ -262,6 +262,10 @@ def build_cmd(
         else:
             said = f"The API call failed: {exc.message}"
         err.print(f"[red]{_lit(said)}[/]")
+        raise typer.Exit(2) from None
+    except ProviderError as exc:
+        # The same when the planner is the `claude` command, whose words can run over lines.
+        err.print(f"[red]{_lit(' '.join(str(exc).split()))}[/]")
         raise typer.Exit(2) from None
 
     plan = state.plan

@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 from foundry import constants, procenv
-from foundry.providers.base import LLMProvider
+from foundry.providers.base import LLMProvider, ProviderError
 
 
 class ClaudeCliProvider(LLMProvider):
@@ -21,23 +21,28 @@ class ClaudeCliProvider(LLMProvider):
 
     def complete(self, system: str, user: str, seat: str = "planner") -> str:
         if self._bin is None:
-            raise RuntimeError("claude CLI not found on PATH")
+            raise ProviderError("claude CLI not found on PATH")
         cmd = [self._bin, "-p", "--output-format", "text", "--system-prompt", system]
         model = constants.seat_model(seat, override=constants.CLI_MODEL)
         if model:
             cmd += ["--model", model]
         with tempfile.TemporaryDirectory(prefix="foundry-plan-") as workdir:
-            proc = subprocess.run(
-                cmd,
-                input=user,
-                capture_output=True,
-                text=True,
-                timeout=constants.PLAN_TIMEOUT,
-                cwd=workdir,
-                env=procenv.clean_env(),
-            )
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    input=user,
+                    capture_output=True,
+                    text=True,
+                    timeout=constants.PLAN_TIMEOUT,
+                    cwd=workdir,
+                    env=procenv.clean_env(),
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise ProviderError(
+                    f"claude CLI did not answer within {constants.PLAN_TIMEOUT:g}s"
+                ) from exc
         if proc.returncode != 0:
-            raise RuntimeError(f"claude CLI failed ({proc.returncode}): {failure_reason(proc)}")
+            raise ProviderError(f"claude CLI failed ({proc.returncode}): {failure_reason(proc)}")
         return proc.stdout
 
 

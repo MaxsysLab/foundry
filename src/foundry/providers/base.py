@@ -11,6 +11,11 @@ import os
 from abc import ABC, abstractmethod
 
 
+class ProviderError(RuntimeError):
+    """The planning call could not be made: it was refused, unreachable or too slow,
+    or the command that makes it is missing."""
+
+
 class LLMProvider(ABC):
     name: str
 
