@@ -7,7 +7,8 @@ carry a command that proves them, such as the build, the type check or the tests
 such a task is not done until Foundry has run the command and seen it pass. When
 every task has passed, a separate verifier starts the app and checks it against
 what was written down at the start, and a separate reviewer reads the code. What you
-get is a repository with the app, its tests, and the plan it was built to.
+get is a repository with the app and its tests and, with `--session`, a file that holds
+the plan it was built to.
 
 Foundry comes from our own production work. We use it in everyday development, and we
 have built production applications and live sites with it. We share it here so that
@@ -45,7 +46,7 @@ a good way to learn how such a system is put together.
    security and performance. Injection, broken authentication, path traversal, exposed
    secrets and the like are to be rated as blocking. If
    [SkillWarden](https://github.com/MaxsysLab/skillwarden) is installed, its critical
-   findings are added.
+   findings are added ([Skills](#skills) says how).
 
 Every worker is given the same short constitution: the standard for quality, testing,
 security and honest reporting. You can replace it with your own (`--constitution`).
@@ -175,7 +176,33 @@ uv run foundry vet ./some-skill-library
 ```
 
 This needs [SkillWarden](https://github.com/MaxsysLab/skillwarden), our scanner for
-agent skills, installed beside Foundry.
+agent skills, installed as a command on your `PATH`. The review at the end of a build
+looks for the same command:
+
+```bash
+uv tool install git+https://github.com/MaxsysLab/skillwarden.git
+```
+
+The sandbox does not show your home folder, so a build inside it has to be shown
+SkillWarden. First check that it starts in there, which calls no model:
+
+```bash
+T="$(uv tool dir)/skillwarden"
+uv run foundry sandbox --ro "$T" --tool "$T/bin/skillwarden" run -w ./out -- \
+  skillwarden --version
+```
+
+If that ends in `No such file or directory`, uv gave SkillWarden a Python of its own:
+add `--ro "$(uv python dir)"` and try again. Then give the build the same options,
+before the word `build`:
+
+```bash
+uv run foundry sandbox --ro "$T" --tool "$T/bin/skillwarden" --venv build \
+  "your brief" -w ./out
+```
+
+A build without SkillWarden still runs, and its review says `SECURITY UNCORROBORATED`.
+A SkillWarden that is shown but cannot start fails the review, so do the check first.
 
 ## Status
 
@@ -188,7 +215,7 @@ and the sandbox passes its own proof. Our own builds have run on our in-house se
 we would like to hear how a build goes when it is started the way the Start section
 describes.
 
-**Tested on.** Linux on x86-64: Debian 13 and Ubuntu 26.04. Every change runs 508
+**Tested on.** Linux on x86-64: Debian 13 and Ubuntu 26.04. Every change runs 527
 automated tests on Python 3.12 and 3.13, with strict type checking and lint.
 
 **What a build costs.** As one measure, a small JSON API with FastAPI and SQLite,

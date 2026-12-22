@@ -54,7 +54,7 @@ committed, so it does not travel from one task's worktree to the next, and a tas
 whose command needs what the task before it installed will fail. Until the build
 environment lives outside the worktrees, such builds need `--isolation none`.
 
-The November build showed a second gap. Two tasks ran side by side, and the worker of
+One build showed a second gap. Two tasks ran side by side, and the worker of
 one changed files that belonged to the other's work. The second merge conflicted.
 Foundry refused it and failed the task, which is the safe answer, but the build then
 stopped until it was run again. Two ways to do better: tell each task which files are

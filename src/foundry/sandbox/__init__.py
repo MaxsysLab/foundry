@@ -750,7 +750,8 @@ def prepare(
         raise SandboxRefused(
             "Claude Code was not found as one program file on your PATH. Show the "
             "folder of your installation with --ro and put the folder that holds "
-            "`claude` on the PATH inside with --path. Nothing was started."
+            "`claude` on the PATH inside with --path. If it is not installed yet, see "
+            "https://code.claude.com/docs/en/setup. Nothing was started."
         )
 
     path = [TOOLS, *extra, *SYSTEM_PATH, *([f"{VENV}/bin"] if options.venv else [])]

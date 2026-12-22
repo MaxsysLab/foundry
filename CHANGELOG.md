@@ -22,8 +22,6 @@ What changed for this public copy:
 - The check with SkillWarden asks it to leave out the workspace's own `.git` folder,
   and still works with a SkillWarden that does not know that option.
 - The model names for the API path are current.
-- The README now tells how the first live build with this copy came out (November
-  2026), and the roadmap carries what that build showed.
 - Foundry has a sandbox of its own: `foundry sandbox build`, `run` and `proof` put a
   whole build inside bubblewrap, without root. `docs/SANDBOX.md` says what it closes
   and what it leaves open.
@@ -31,3 +29,10 @@ What changed for this public copy:
 - When the planner's `claude` command fails, the error carries what it printed on its
   standard output as well as its error stream, so a failed sign-in shows its reason.
   A worker started through the `claude` command reports a failure the same way.
+- A workspace given as a relative path, such as `-w ./out`, builds. It used to stop at
+  the first task with "not a worktree".
+- A refused key or no network while planning is one line and exit code 2, not a
+  traceback. A worker is no longer retried on a refused key or a bad request.
+- The README says how to install SkillWarden so that `foundry vet` and a sandboxed
+  build find it.
+- The message for a missing Claude Code says where to get it.
