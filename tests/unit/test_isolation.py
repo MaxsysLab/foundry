@@ -482,8 +482,14 @@ def test_conflicting_worktree_fails_without_corruption(tmp_path):
     assert (tmp_path / "shared.txt").read_text() == "from-a\n"
 
 
-def test_engine_build_with_worktree_isolation(fake_provider, tmp_path):
+@pytest.mark.parametrize("written", ["absolute", "relative"])
+def test_engine_build_with_worktree_isolation(fake_provider, tmp_path, monkeypatch, written):
     # A worker that actually writes a file in its worktree; verify it merges to the workspace.
+    # "relative" is `-w ./out`, as the README writes it: git runs inside the workspace, so
+    # a path relative to where the build was started would name another folder there.
+    monkeypatch.chdir(tmp_path)
+    ws = tmp_path / "out"
+    workspace = "./out" if written == "relative" else str(ws)
     class WritingWorker:
         name = "writing"
 
@@ -506,12 +512,12 @@ def test_engine_build_with_worktree_isolation(fake_provider, tmp_path):
         Task(id="t2", title="feature", role="backend", instruction="do y", depends_on=["t1"]),
     ])
     sp = tmp_path / "s.json"
-    save(sp, BuildState(brief="x", workspace=str(tmp_path), plan=plan))
-    state = engine.build("x", workspace=str(tmp_path), provider=fake_provider,
+    save(sp, BuildState(brief="x", workspace=str(ws), plan=plan))
+    state = engine.build("x", workspace=workspace, provider=fake_provider,
                          worker=WritingWorker(), session_path=str(sp), isolation="worktree")
     assert state.done
     # both workers' files were merged back into the integration workspace
-    assert (tmp_path / "x.txt").exists() and (tmp_path / "y.txt").exists()
+    assert (ws / "x.txt").exists() and (ws / "y.txt").exists()
 
 
 # --- Blocker 1: integrate() must never abort/undo a base-repo operation it did not start.

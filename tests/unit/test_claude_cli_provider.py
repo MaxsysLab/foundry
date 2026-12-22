@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from foundry.providers import claude_cli_provider
+from foundry.providers.base import ProviderError
 
 
 def _provider_returning(monkeypatch, *, returncode: int, stdout: str, stderr: str):
@@ -58,3 +59,19 @@ def test_success_returns_stdout(monkeypatch):
         monkeypatch, returncode=0, stdout='{"tasks": []}', stderr="noise"
     )
     assert provider.complete("sys", "plan") == '{"tasks": []}'
+
+
+@pytest.mark.parametrize("how", ["refused", "too slow", "missing"])
+def test_every_failed_call_is_a_provider_error(monkeypatch, how):
+    # The command line reports this one type in one line; anything else is a traceback.
+    provider = _provider_returning(monkeypatch, returncode=1, stdout="refused", stderr="")
+    if how == "too slow":
+        def hang(cmd: list[str], **kwargs: Any) -> Any:
+            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+        monkeypatch.setattr(claude_cli_provider.subprocess, "run", hang)
+    if how == "missing":
+        provider._bin = None
+    with pytest.raises(ProviderError) as err:
+        provider.complete("sys", "plan")
+    assert "claude CLI" in str(err.value) and "sys" not in str(err.value)

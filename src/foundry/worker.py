@@ -57,6 +57,15 @@ def _looks_transient(text: str) -> bool:
     return any(m in low for m in _TRANSIENT_MARKERS)
 
 
+def _worth_retrying(api_status: int | None, text: str) -> bool:
+    """A refused key, an empty balance or a bad request (4xx) will not pass on a retry;
+    a timeout, a conflict, a rate limit or a server error may. With no status at all,
+    the words decide."""
+    if api_status is None:
+        return _looks_transient(text)
+    return api_status in (408, 409, 429) or not 400 <= api_status < 500
+
+
 class Worker(ABC):
     name: str
 
@@ -132,15 +141,15 @@ class AgentSdkWorker(Worker):
             ) from exc
         except ClaudeSDKError as exc:
             # The SDK already saw the structured result before raising the trailing
-            # ProcessError; an api_error_status (or a transient-looking message) means a
-            # transient API error (rate-limit/overload/5xx) — retryable, not a real failure.
-            if api_status is not None or _looks_transient(str(exc)):
+            # ProcessError; its api_error_status (or else the message) says whether this
+            # is a transient API error (rate-limit/overload/5xx): retryable, not a real failure.
+            if _worth_retrying(api_status, str(exc)):
                 raise TransientWorkerError(f"transient worker/API error: {str(exc)[:200]}") from exc
             raise RuntimeError(f"worker SDK error: {str(exc)[:200]}") from exc
 
         report = result_text if result_text is not None else "\n".join(texts)
         if is_error:
-            if api_status is not None or _looks_transient(report or ""):
+            if _worth_retrying(api_status, report or ""):
                 raise TransientWorkerError(f"transient API error (HTTP {api_status or '?'})")
             raise RuntimeError(f"worker reported failure: {(report or '')[:300]}")
         return report or ""

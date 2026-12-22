@@ -200,7 +200,9 @@ def build(
     worker = worker or get_worker()
     controller = controller or AutoController()
     library = SkillLibrary.load(skill_library or constants.SKILL_LIBRARY)
-    ws = Path(workspace)
+    # Absolute from here on: git runs inside the workspace, where a relative `-w ./out`
+    # would name a folder of the same name inside it.
+    ws = Path(workspace).resolve()
     ws.mkdir(parents=True, exist_ok=True)
     # Case-insensitive filesystems are unsupported by design (see fsprobe): refused
     # before the session, the repo, staged skills or any worker touches the workspace.

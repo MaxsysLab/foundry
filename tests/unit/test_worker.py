@@ -57,6 +57,27 @@ def test_looks_transient_ignores_real_failures():
     assert not _looks_transient("test_api failed: assertion error")
 
 
+@pytest.mark.parametrize(
+    ("status", "retried"),
+    [(400, False), (401, False), (403, False), (408, True), (429, True), (500, True), (529, True)],
+)
+def test_the_api_status_decides_whether_a_worker_is_retried(monkeypatch, tmp_path, status, retried):
+    # What the SDK does with an HTTP error: a result that names the status, then a raise.
+    import claude_agent_sdk
+
+    async def query(**_kwargs: Any) -> Any:
+        yield claude_agent_sdk.ResultMessage(
+            subtype="success", duration_ms=1, duration_api_ms=1, is_error=True, num_turns=1,
+            session_id="s", api_error_status=status,
+        )
+        raise claude_agent_sdk.ClaudeSDKError("Claude Code returned an error result: success")
+
+    monkeypatch.setattr(claude_agent_sdk, "query", query)
+    with pytest.raises(RuntimeError) as err:
+        AgentSdkWorker().execute("sys", "do the task", tmp_path)
+    assert isinstance(err.value, TransientWorkerError) is retried
+
+
 def _cli_worker_returning(monkeypatch, *, returncode: int, stdout: str, stderr: str):
     """A command-line worker whose `claude` call is a stand-in. Nothing is started."""
 
